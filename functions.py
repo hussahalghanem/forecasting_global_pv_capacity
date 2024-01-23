@@ -830,12 +830,15 @@ def calculate_capacity_difference(df, start_year, end_year, country):
     # Calculate the difference between the sums
     capacity_difference = sum_capacity['PV_capacity_additions_MW'] - sum_capacity['Predicted_PV_capacity_additions_MW']
     
-    # Print intermediate results
-    print(f"Sum of 'Predicted_PV_capacity_additions_MW' for {country}: {sum_capacity['Predicted_PV_capacity_additions_MW']:.2f} MW")
-    print(f"Sum of 'PV_capacity_additions_MW' for {country}: {sum_capacity['PV_capacity_additions_MW']:.2f} MW")
-    print(f"Capacity difference for {country}: {capacity_difference:.2f} MW")
-    print(f"Capacity difference for {country}: {round(capacity_difference, sigfigs=2)} MW")
-    print(f"Capacity difference for {country}: {round(capacity_difference/1000, decimals=1)} GW")
+    # Determine the unit based on the magnitude of the capacity difference
+    unit = 'MW' if abs(capacity_difference) < 100 else 'GW'
+    
+    # Convert the capacity difference to the appropriate unit
+    if unit == 'GW':
+        capacity_difference /= 1000  # Convert to GW
+    
+    # Print result
+    print(f"Capacity difference for {country} between {start_year} and {end_year}: {round(capacity_difference, decimals=1)} {unit}")
 
     return 
 
