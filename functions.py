@@ -12,6 +12,8 @@ from sklearn.metrics import mean_absolute_error
 from matplotlib.ticker import ScalarFormatter
 import sigfig
 from sigfig import round 
+import pycountry
+import plotly.express as px
 
 def rename_columns_using_mapping(df):
     """
@@ -466,18 +468,173 @@ def country_cumulative_error(df, save_figure=False):
     countrymcap = countrymcap.replace([np.inf, -np.inf], np.nan).dropna(axis=0)
     print(countrymcap)
 
-    # Plotting Country_Error
-    plt.figure(figsize=(8, 20))
-    countrymcap['Country_Error'].abs().sort_values().plot(kind='barh', legend=None)
-    plt.xlabel('Country Error (%)')
-    plt.ylabel('')
-    plt.xscale('log')
+    # Convert index to a column
+    countrymcap.reset_index(inplace=True)
+
+    # Rename the newly created column
+    countrymcap.rename(columns={'index': 'Country'}, inplace=True)
+    
+    countrymcap['Country_Error_abs'] = countrymcap['Country_Error'].abs()
+    countrymcap['Country_Error_log'] = np.log10(countrymcap['Country_Error_abs'])  # Apply log10 transformation
+    
+    # Fetch a list of all countries using pycountry
+    all_countries = [country.name for country in pycountry.countries]
+
+    # Find missing countries
+    missing_countries = list(set(all_countries) - set(countrymcap['Country']))
+
+    # Create a DataFrame for missing countries
+    missing_df = pd.DataFrame({'Country': missing_countries})
+
+    # Concatenate the original DataFrame with the DataFrame containing missing countries
+    countrymcap = pd.concat([countrymcap, missing_df], ignore_index=True)
+
+    # Drop rows where 'Country' is 'United Kingdom'
+    countrymcap = countrymcap[countrymcap['Country'] != 'United Kingdom']
+    
+    # define error ranges
+    error_ranges = [
+    {'min': 0, 'max': 1, 'label': '< 1'},
+    {'min': 1, 'max': 5, 'label': '1-5'},
+    {'min': 5, 'max': 10, 'label': '5-10'},
+    {'min': 10, 'max': 20, 'label': '10 - 20'},
+    {'min': 20, 'max': 30, 'label': '20 - 30'},
+    {'min': 30, 'max': 40, 'label': '30 - 40'},
+    {'min': 40, 'max': 50, 'label': '40 - 50'},
+    {'min': 50, 'max': 100, 'label': '50 - 100'},
+    {'min': 100, 'max': 1000000, 'label': '≥ 100'},
+]
+    
+    mcap_ranges = [
+    {'min': 0, 'max': 1, 'label': '< 1'},
+    {'min': 1, 'max': 10, 'label': '1 - 10'},
+    {'min': 10, 'max': 100, 'label': '10 - 100'},
+    {'min': 100, 'max': 1000, 'label': '100 - 1000'},
+    {'min': 1000, 'max': 10000, 'label': '1000 - 10000'},
+    {'min': 10000, 'max': 100000000, 'label': '≥ 10000'},
+]
+
+    # Function to assign label based on value
+    def assign_label(value, ranges):
+        for range_ in ranges:
+            if range_['min'] <= value < range_['max']:
+                return range_['label']
+    
+    # Apply the function to create a new column with labels
+    countrymcap['Error_Range'] = countrymcap['Country_Error_abs'].apply(assign_label, ranges=error_ranges)
+    countrymcap['MCAP_Range'] = countrymcap['MCAP'].apply(assign_label, ranges=mcap_ranges)
+
+    # Plotting map with Plotly
+    fig = px.choropleth(countrymcap, locations='Country', locationmode='country names', color='Error_Range',
+                        hover_name='Country', hover_data=["Country_Error_abs", "MCAP"], 
+                        fitbounds="locations", 
+                        color_discrete_sequence=px.colors.sequential.Viridis_r, 
+                        category_orders={
+                          'Error_Range' : [
+                              '< 1',
+                              '1-5',
+                              '5-10',
+                              '10 - 20',
+                              '20 - 30',
+                              '30 - 40',
+                              '40 - 50',
+                              '50 - 100',
+                              '≥ 100',
+                              ]}, labels={'Error_Range' : 'Error Range (%)',
+                                'Country_Error_abs' : 'Country Error (%)',
+                                         'MCAP': 'Mean Cumulative Capacity (MW)'}, 
+                       )
+
+    # Adjust map geo options
+    fig.update_geos(showcountries=True, 
+                    showcoastlines=True,
+                    showland=False, 
+                    # showocean=True,
+                    fitbounds="locations", 
+                    # visible=False,
+                    # subunitcolor='black'
+                    framewidth = 1,
+                    # oceancolor= '#F0FFFF',
+                    # landcolor = "#F0DC82"
+                   )
+
+    # Adjust map layout styling
+    fig.update_layout(
+        showlegend=True,
+        legend_title_text='<b>Country Error (%)</b>',
+        autosize=False,
+        margin = dict(
+                    l=0,
+                    r=0,
+                    b=0,
+                    t=0,
+                    pad=4,
+                    autoexpand=True
+                ),
+        legend=dict(orientation='v', x=0.03, y=0.05, yanchor="bottom", xanchor="left", bordercolor='black', borderwidth=1,),
+        # height = 800,
+        width=1000, 
+    )
+
+    fig.show()
+    
+    # Plotting mean cumulative capacity with Plotly
+    fig2 = px.choropleth(countrymcap, locations='Country', locationmode='country names', color='MCAP_Range',
+                        hover_name='Country', hover_data=["Country_Error_abs", "MCAP"], 
+                        color_discrete_sequence=['#fde725', '#b5de2b', '#1f9e89', '#31688e',  '#482878', '#440154'],
+                        # px.colors.sequential.Viridis_r,
+                        category_orders={
+                          'MCAP_Range' : [
+                              '< 1',
+                              '1 - 10',
+                              '10 - 100',
+                              '100 - 1000',
+                              '1000 - 10000',
+                              '≥ 10000',
+                              ]}, labels={'Error_Range' : 'Error Range (%)',
+                                'Country_Error_abs' : 'Country Error (%)',
+                                         'MCAP': 'Mean Cumulative Capacity (MW)'} )
+    
+    # Adjust map layout styling
+    fig2.update_layout(
+        showlegend=True,
+        legend_title_text='<b>Mean Cumulative Capacity (MW)</b>',
+        autosize=False,
+        margin = dict(
+                    l=0,
+                    r=0,
+                    b=0,
+                    t=0,
+                    pad=4,
+                    autoexpand=True
+                ),
+        legend=dict(orientation='v', x=0.02, y=0.05, yanchor="bottom", xanchor="left", bordercolor='black', borderwidth=1,),
+        width=1000, 
+    )
+
+    # Adjust map geo options
+    fig2.update_geos(showcountries=True, 
+                    showland=False, 
+                    fitbounds="locations",
+                   )
+
+    fig2.show()
 
     if save_figure:
-        plt.savefig('FIG5.eps', format='eps', dpi=1200, bbox_inches="tight")
+        fig.write_image("FIG5.eps", format="eps", engine="orca", scale=1)
+        fig2.write_image("FIG10.eps", format="eps", engine="orca", scale=1)
+#     # Plotting Country_Error as histogram
+#     plt.figure(figsize=(8, 20))
+#     countrymcap['Country_Error'].abs().sort_values().plot(kind='barh', legend=None)
+#     plt.xlabel('Country Error (%)')
+#     plt.ylabel('')
+#     plt.xscale('log')
 
-    plt.show()
-    return 
+#     if save_figure:
+#         plt.savefig('FIG5.eps', format='eps', dpi=1200, bbox_inches="tight")
+
+#     plt.show()
+    return countrymcap
 
 def yearly_error(df, save_figure=False):
     """
@@ -627,7 +784,7 @@ def plot_timeseries_by_country(df, selected_countries=None, columns=2, legend=Tr
     plt.tight_layout()
     
     if save_figure:
-        plt.savefig('FIG8.eps', format='eps', dpi=1200, bbox_inches="tight")
+        plt.savefig('FIG9.eps', format='eps', dpi=1200, bbox_inches="tight")
     # Show the plot
     plt.show()
     
@@ -783,7 +940,7 @@ def calculate_and_plot_capacity_difference(df, start_year, end_year, save_figure
     plt.gca().xaxis.set_major_formatter(formatter)
     
     if save_figure:
-        plt.savefig('FIG9.eps', format='eps', dpi=1200, bbox_inches="tight")
+        plt.savefig('FIG8.eps', format='eps', dpi=1200, bbox_inches="tight")
         
     plt.show()
 
