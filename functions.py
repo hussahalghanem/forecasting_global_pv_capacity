@@ -498,9 +498,7 @@ def country_cumulative_error(df, save_figure=False):
     {'min': 1, 'max': 5, 'label': '1-5'},
     {'min': 5, 'max': 10, 'label': '5-10'},
     {'min': 10, 'max': 20, 'label': '10 - 20'},
-    {'min': 20, 'max': 30, 'label': '20 - 30'},
-    {'min': 30, 'max': 40, 'label': '30 - 40'},
-    {'min': 40, 'max': 50, 'label': '40 - 50'},
+    {'min': 20, 'max': 50, 'label': '20 - 50'},
     {'min': 50, 'max': 100, 'label': '50 - 100'},
     {'min': 100, 'max': 1000000, 'label': '≥ 100'},
 ]
@@ -528,16 +526,15 @@ def country_cumulative_error(df, save_figure=False):
     fig = px.choropleth(countrymcap, locations='Country', locationmode='country names', color='Error_Range',
                         hover_name='Country', hover_data=["Country_Error_abs", "MCAP"], 
                         fitbounds="locations", 
-                        color_discrete_sequence=px.colors.sequential.Viridis_r, 
+                        color_discrete_sequence=['#fde725', '#b5de2b', '#6ece58', '#1f9e89', '#31688e','#482878', '#440154'],
+                        # px.colors.sequential.Viridis_r, 
                         category_orders={
                           'Error_Range' : [
                               '< 1',
                               '1-5',
                               '5-10',
                               '10 - 20',
-                              '20 - 30',
-                              '30 - 40',
-                              '40 - 50',
+                              '20 - 50',
                               '50 - 100',
                               '≥ 100',
                               ]}, labels={'Error_Range' : 'Error Range (%)',
@@ -550,14 +547,26 @@ def country_cumulative_error(df, save_figure=False):
                     showcoastlines=True,
                     showland=False, 
                     # showocean=True,
-                    fitbounds="locations", 
+                    fitbounds=False,
+                    # fitbounds="locations", 
                     # visible=False,
                     # subunitcolor='black'
                     framewidth = 1,
                     # oceancolor= '#F0FFFF',
                     # landcolor = "#F0DC82"
                    )
-
+    fig.update_layout(
+    geo=dict(
+        lataxis=dict(range=[-55, 80]), 
+        lonaxis=dict(range=[-145, 180])
+    ))
+    
+    # fig.update_layout(
+    # geo=dict(
+    #     center=dict(lon=0, lat=0),  # Set the center
+    #     projection_scale=10,  # Adjust the zoom level as needed
+    # )
+# )
     # Adjust map layout styling
     fig.update_layout(
         showlegend=True,
@@ -571,8 +580,8 @@ def country_cumulative_error(df, save_figure=False):
                     pad=4,
                     autoexpand=True
                 ),
-        legend=dict(orientation='v', x=0.03, y=0.05, yanchor="bottom", xanchor="left", bordercolor='black', borderwidth=1,),
-        # height = 800,
+        legend=dict(orientation='v', x=0.02, y=0.05, yanchor="bottom", xanchor="left", bordercolor='black', borderwidth=1,),
+        height = 450,
         width=1000, 
     )
 
@@ -594,11 +603,16 @@ def country_cumulative_error(df, save_figure=False):
                               ]}, labels={'Error_Range' : 'Error Range (%)',
                                 'Country_Error_abs' : 'Country Error (%)',
                                          'MCAP': 'Mean Cumulative Capacity (MW)'} )
+    fig2.update_layout(
+    geo=dict(
+        lataxis=dict(range=[-55, 80]), 
+        lonaxis=dict(range=[-145, 180])
+    ))
     
     # Adjust map layout styling
     fig2.update_layout(
         showlegend=True,
-        legend_title_text='<b>Mean Cumulative Capacity (MW)</b>',
+        legend_title_text='<b>Mean Capacity (MW)</b>',
         autosize=False,
         margin = dict(
                     l=0,
@@ -610,12 +624,14 @@ def country_cumulative_error(df, save_figure=False):
                 ),
         legend=dict(orientation='v', x=0.02, y=0.05, yanchor="bottom", xanchor="left", bordercolor='black', borderwidth=1,),
         width=1000, 
+        height = 450,
     )
 
     # Adjust map geo options
     fig2.update_geos(showcountries=True, 
                     showland=False, 
-                    fitbounds="locations",
+                    fitbounds=False,
+                    # fitbounds="locations",
                    )
 
     fig2.show()
@@ -623,6 +639,9 @@ def country_cumulative_error(df, save_figure=False):
     if save_figure:
         fig.write_image("FIG5.eps", format="eps", engine="orca", scale=1)
         fig2.write_image("FIG10.eps", format="eps", engine="orca", scale=1)
+        
+        # fig.write_image("FIG5.png", format="png", engine="orca", scale=1)
+        # fig2.write_image("FIG10.png", format="png", engine="orca", scale=1)
 #     # Plotting Country_Error as histogram
 #     plt.figure(figsize=(8, 20))
 #     countrymcap['Country_Error'].abs().sort_values().plot(kind='barh', legend=None)
