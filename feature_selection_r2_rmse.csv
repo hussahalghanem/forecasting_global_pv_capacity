@@ -1,0 +1,15 @@
+feature_name,feature_number,r2,rmse,cluster,rank
+Electricity net consumption (billion kWh),1,0.55,1087,1,1
+Tertiary education,2,0.58,1303,4,1
+Agricultural land (km^2),3,0.6,1228,3,1
+Last year's PV cumulative capacity (MW),4,0.75,961,1,2
+Population,5,0.79,892,4,2
+Electricity net generation (billion kWh),6,0.8,877,1,3
+Total unemployment,7,0.8,870,4,3
+Land area (km^2),8,0.8,869,3,2
+GDP (current USD),9,0.82,827,1,4
+Primary education,10,0.83,835,4,4
+"Industry (including construction), value added (current USD)",11,0.84,825,1,5
+Labour force,12,0.84,806,4,5
+Rural land area (km^2),13,0.85,887,3,3
+"Manufacturing, value added (current USD)",14,0.85,874,1,6
