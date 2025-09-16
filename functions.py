@@ -14,6 +14,7 @@ import sigfig
 from sigfig import round 
 import pycountry
 import plotly.express as px
+import matplotlib.ticker as ticker
 
 def rename_columns_using_mapping(df):
     """
@@ -121,7 +122,35 @@ def OLS(df, x_cols, y_col, n_splits=5, random_state=1):
     print(f"Average Mean Squared Error: {avg_mse}")
     print(f"Average R-squared: {avg_r2}")
     
+    # print('weights: ')
+    # print(model.coef_)
+    # print('Intercept: ')
+    # print(model.intercept_)
     # apply the model to the test set 
+    
+#     # Retrieve the coefficients (slope and intercept)
+#     slope = model.coef_[0]
+#     intercept = model.intercept_
+
+#     # Print the equation in LaTeX format
+#     print(f'y = {slope:.2f}x + {intercept:.2f}')
+    
+    # Assuming X is a pandas DataFrame
+    feature_names = x_train.columns.tolist()
+
+    # Retrieve the coefficients
+    coefficients = model.coef_
+    intercept = model.intercept_
+
+    # Print the equation in LaTeX format
+    # equation = f'y = {intercept:.2f}'
+    # for i, coef in enumerate(coefficients):
+    #     equation += f' + {coef:.2f}{feature_names[i]}'
+    
+    equation = f'y = {intercept}'
+    for i, coef in enumerate(coefficients):
+        equation += f' + {coef}{feature_names[i]}'
+    print(equation)
     
     # Predict on the test data
     y_pred_test = model.predict(x_test)
@@ -167,88 +196,77 @@ def ols_model(model, df, x_cols, predicted_col='Predicted_PV_capacity_additions_
     return df_copy
 
 #Neural network model
-def NN_model(df):
+def NN_model(
+    df: pd.DataFrame,
+    output_col: str = "Predicted_PV_capacity_additions_MW",
+) -> pd.DataFrame:
+    """
+    Vectorised translation of the provided JMP Neural score code (nn_5).
+    Requires columns:
+      - 'PV_cum_capacity MW last year'
+      - 'agri_land_area'
+      - 'electricity net consumption (billion kWh)'
+      - 'tertiary'
+      - 'total_population'
+    Returns a copy of df with a new prediction column.
+    """
+    x = df.copy()
 
-    # Create a copy of the new data DataFrame
-    df_copy = df.copy()
-    
-    # Hidden Layer Code
-    H1 = np.tanh(0.5 * (-0.000031289451772794 * df_copy['PV_cum_capacity MW last year'] +
-                        -0.0000000007572213033 * df_copy['total_population'] +
-                        0.0000006470587208062 * df_copy['agri_land_area'] +
-                        0.0000000023072734934 * df_copy['tertiary'] +
-                        -0.000720505891575723 * df_copy['electricity net consumption (billion kWh)'] +
-                        0.199554911696805))
+    H1_1_1 = np.tanh(
+        (0.0505284579084083
+         - 0.000000014107305082 * x["agri_land_area"]
+         - 0.0000407366107479005 * x["electricity net consumption (billion kWh)"]
+         - 0.0000127607633186903 * x["PV_cum_capacity MW last year"]
+         - 0.0000000008309450398 * x["tertiary"]
+         + 7.06770775381847e-11 * x["total_population"])
+    )
 
-    H2 = np.tanh(0.5 * (0.0000071185558502959 * df_copy['PV_cum_capacity MW last year'] +
-                        -1.7647504574828e-10 * df_copy['total_population'] +
-                        -0.0000002839856263866 * df_copy['agri_land_area'] +
-                        -0.0000000031626105116 * df_copy['tertiary'] +
-                        0.000417089981933746 * df_copy['electricity net consumption (billion kWh)'] +
-                        0.184195959188378))
+    H1_2_1 = np.tanh(
+        (0.053376244384152
+         + 0.0000000183538995121 * x["agri_land_area"]
+         - 0.000261905489432425 * x["electricity net consumption (billion kWh)"]
+         + 0.0000025380118153617 * x["PV_cum_capacity MW last year"]
+         - 0.000000001605192149 * x["tertiary"]
+         + 6.01276590074364e-11 * x["total_population"])
+    )
 
-    H3 = np.tanh(0.5 * (-0.000060295603120639 * df_copy['PV_cum_capacity MW last year'] +
-                        -0.000000000496524322 * df_copy['total_population'] +
-                        0.0000010675961163107 * df_copy['agri_land_area'] +
-                        -0.00000000336896835 * df_copy['tertiary'] +
-                        -0.00125199386116842 * df_copy['electricity net consumption (billion kWh)'] +
-                        -0.240061297274184))
+    H1_3_1 = np.tanh(
+        (0.0966140940133305
+         - 0.0000000222867258072 * x["agri_land_area"]
+         + 0.0000639131447517252 * x["electricity net consumption (billion kWh)"]
+         + 0.0000446525550874383 * x["PV_cum_capacity MW last year"]
+         - 0.0000000027863068826 * x["tertiary"]
+         + 1.61616257763659e-10 * x["total_population"])
+    )
 
-    H4 = np.tanh(0.5 * (0.000126084701327823 * df_copy['PV_cum_capacity MW last year'] +
-                        -1.21805445120494e-10 * df_copy['total_population'] +
-                        -0.0000004820598048768 * df_copy['agri_land_area'] +
-                        0.0000000055585489262 * df_copy['tertiary'] +
-                        -0.00146281584647064 * df_copy['electricity net consumption (billion kWh)'] +
-                        0.411379537943379))
+    H1_4_1 = np.tanh(
+        (-0.0368452326266635
+         + 0.0000000177586488827 * x["agri_land_area"]
+         + 0.0000373778653890765 * x["electricity net consumption (billion kWh)"]
+         + 0.0000132853831975495 * x["PV_cum_capacity MW last year"]
+         + 0.0000000007144708967 * x["tertiary"]
+         - 6.53642540043254e-11 * x["total_population"])
+    )
 
-    H5 = np.tanh(0.5 * (-0.0000651450751088857 * df_copy['PV_cum_capacity MW last year'] +
-                        -0.0000000004354168041 * df_copy['total_population'] +
-                        0.0000004993597729953 * df_copy['agri_land_area'] +
-                        0.000000001149296236 * df_copy['tertiary'] +
-                        0.00049568233259333 * df_copy['electricity net consumption (billion kWh)'] +
-                        -0.227004028310721))
+    H1_5_1 = np.tanh(
+        (0.0436601373325855
+         + 0.000000140456545057 * x["agri_land_area"]
+         - 0.000406689533939801 * x["electricity net consumption (billion kWh)"]
+         - 0.000033912208852135 * x["PV_cum_capacity MW last year"]
+         - 0.0000000014524673337 * x["tertiary"]
+         + 1.15233565301186e-12 * x["total_population"])
+    )
 
-    HH1 = np.tanh(0.5 * (0.126044060697792 * H1 +
-                         -0.0134407517239851 * H2 +
-                         -0.0534227232639369 * H3 +
-                         -0.0202694325786689 * H4 +
-                         -0.105600141339331 * H5 +
-                         0.253525544299726))
+    pred = (7015.32849860688
+            - 706501.9693979 * H1_1_1
+            - 25613.9643266285 * H1_2_1
+            + 31363.0818814729 * H1_3_1
+            - 702484.103015556 * H1_4_1
+            + 26063.6280817373 * H1_5_1)
 
-    HH2 = np.tanh(0.5 * (0.0780216870274933 * H1 +
-                         -0.0225928804819953 * H2 +
-                         0.0865030553500081 * H3 +
-                         -0.0662589070596137 * H4 +
-                         -0.0838280218106513 * H5 +
-                         -0.0557157683735653))
-
-    HH3 = np.tanh(0.5 * (0.0407395352762775 * H1 +
-                         -0.0034770126966678 * H2 +
-                         -0.0157981438146223 * H3 +
-                         0.00663218585739568 * H4 +
-                         -0.0656194747443666 * H5 +
-                         0.0126689123108029))
-
-    HH4 = np.tanh(0.5 * (0.0295295564520744 * H1 +
-                         -0.0110437036629342 * H2 +
-                         -0.0222478690738655 * H3 +
-                         0.00472224642622289 * H4 +
-                         -0.0672829815080253 * H5 +
-                         0.00502255018805756))
-
-    HH5 = np.tanh(0.5 * (-0.1044349290615 * H1 +
-                         0.0177068122506666 * H2 +
-                         0.0179435194828256 * H3 +
-                         0.082437831290547 * H4 +
-                         0.0846449995630096 * H5 +
-                         0.00944800649375276))
-
-    # Final Layer Code
-    THETA1 = -53311.6103639804 * HH1 + 106855.183544346 * HH2 + -272834.815677263 * HH3 + -243982.859187825 * HH4 + 666670.247386171 * HH5 + 14832.8208337347
-
-    # Response Mapping Code
-    df_copy['Predicted_PV_capacity_additions_MW'] = THETA1
-    return df_copy
+    result = df.copy()
+    result[output_col] = pred.values if hasattr(pred, "values") else pred
+    return result
 
 
 # Combined model
@@ -402,6 +420,58 @@ def plot_actual_vs_predicted(df, legend=True, save_figure=False):
     - save_figure (bool, optional): If True, saves the figure with the specified file name. Default is False.
 
     """
+    
+    # Define a function to format the numbers with thousand comma separator
+    def format_func(value, tick_number):
+        return "{:,.0f}".format(value)
+
+    # Linear plot
+    sns.lmplot(x='PV_capacity_additions_MW', y='Predicted_PV_capacity_additions_MW', data=df, fit_reg=False,
+               height=7, hue='set', hue_order=['train', 'test'], legend=False)
+    plt.ylim(-5000, 70000)
+    plt.xlim(-5000, 70000)
+    line_coords = np.arange(-5000, 70000)
+    plt.plot(line_coords, line_coords, color='darkorange', linestyle='--')
+
+    # Set the formatter for both x and y axis
+    plt.gca().xaxis.set_major_formatter(ticker.FuncFormatter(format_func))
+    plt.gca().yaxis.set_major_formatter(ticker.FuncFormatter(format_func))
+
+    plt.ylabel('Predicted Capacity Additions (MW)', fontweight='bold')
+    plt.xlabel('Actual Capacity Additions (MW)', fontweight='bold')
+
+    if legend:
+        plt.legend(loc=2)
+
+    if save_figure:
+        plt.savefig('FIG3.svg', format='svg', bbox_inches="tight")
+
+    plt.tight_layout()
+    plt.show()
+        
+#     # Linear plot
+#     sns.lmplot(x='PV_capacity_additions_MW', y='Predicted_PV_capacity_additions_MW', data=df, fit_reg=False,
+#                height=7, hue='set', hue_order=['train', 'test'], legend=False)
+#     plt.ylim(-5000, 70000)
+#     plt.xlim(-5000, 70000)
+#     line_coords = np.arange(-5000, 70000)
+#     plt.plot(line_coords, line_coords, color='darkorange', linestyle='--')
+#     # plt.plot(line_coords, line_coords, color='darkgray', linestyle='--')
+#     # plt.ylabel('Predicted Capacity Additions (MW)', fontsize=14, fontweight='bold')
+#     # plt.xlabel('Actual Capacity Additions (MW)', fontsize=14, fontweight='bold')
+#     plt.ylabel('Predicted Capacity Additions (MW)', fontweight='bold')
+#     plt.xlabel('Actual Capacity Additions (MW)', fontweight='bold')
+    
+#     if legend:
+#         plt.legend(loc=2)
+        
+#     if save_figure:
+#         # plt.savefig('FIG3.eps', format='eps', dpi=1200, bbox_inches="tight")
+#         plt.savefig('FIG3.svg', format='svg', bbox_inches="tight")
+
+#     plt.tight_layout()
+#     plt.show()
+    
     # Logarithmic plot
     sns.lmplot(x='PV_capacity_additions_MW', y='Predicted_PV_capacity_additions_MW', data=df, fit_reg=False,
                height=7, hue='set', hue_order=['train', 'test'], legend=False)
@@ -412,38 +482,23 @@ def plot_actual_vs_predicted(df, legend=True, save_figure=False):
     plt.xlim(0.0001, 1000000)
     line_coords = np.arange(0.0001, 1000000)
     plt.plot(line_coords, line_coords, color='darkorange', linestyle='--')
-    plt.ylabel('Predicted Capacity Additions (MW)', fontsize=14)
-    plt.xlabel('Actual Capacity Additions (MW)', fontsize=14)
+    # plt.ylabel('Predicted Capacity Additions (MW)', fontsize=14, fontweight='bold')
+    # plt.xlabel('Actual Capacity Additions (MW)', fontsize=14, fontweight='bold')
+    plt.ylabel('Predicted Capacity Additions (MW)', fontweight='bold')
+    plt.xlabel('Actual Capacity Additions (MW)', fontweight='bold')
     
     if legend:
         plt.legend(loc=2)
 
     if save_figure:
-        plt.savefig('FIG4.eps', format='eps', dpi=1200, bbox_inches="tight")
+        # plt.savefig('FIG4.eps', format='eps', dpi=1200, bbox_inches="tight")
+        plt.savefig('FIG4.svg', format='svg', bbox_inches="tight")
 
     plt.tight_layout()
     plt.show()
 
-    # Linear plot
-    sns.lmplot(x='PV_capacity_additions_MW', y='Predicted_PV_capacity_additions_MW', data=df, fit_reg=False,
-               height=7, hue='set', hue_order=['train', 'test'], legend=False)
-    plt.ylim(-5000, 73000)
-    plt.xlim(-5000, 73000)
-    line_coords = np.arange(-5000, 73000)
-    plt.plot(line_coords, line_coords, color='darkorange', linestyle='--')
-    plt.ylabel('Predicted Capacity Additions (MW)', fontsize=14)
-    plt.xlabel('Actual Capacity Additions (MW)', fontsize=14)
     
-    if legend:
-        plt.legend(loc=2)
-        
-    if save_figure:
-        plt.savefig('FIG3.eps', format='eps', dpi=1200, bbox_inches="tight")
-
-    plt.tight_layout()
-    plt.show()
     return 
-
 
 def country_cumulative_error(df, save_figure=False):
     """
@@ -494,23 +549,24 @@ def country_cumulative_error(df, save_figure=False):
     
     # define error ranges
     error_ranges = [
-    {'min': 0, 'max': 1, 'label': '< 1'},
-    {'min': 1, 'max': 5, 'label': '1-5'},
-    {'min': 5, 'max': 10, 'label': '5-10'},
-    {'min': 10, 'max': 20, 'label': '10 - 20'},
-    {'min': 20, 'max': 50, 'label': '20 - 50'},
-    {'min': 50, 'max': 100, 'label': '50 - 100'},
-    {'min': 100, 'max': 1000000, 'label': '≥ 100'},
-]
-    
+        {'min': 0, 'max': 1, 'label': '< 1'},
+        {'min': 1, 'max': 5, 'label': '1–5'},
+        {'min': 5, 'max': 10, 'label': '5–10'},
+        {'min': 10, 'max': 20, 'label': '10–20'},
+        {'min': 20, 'max': 50, 'label': '20–50'},
+        {'min': 50, 'max': 100, 'label': '50–100'},
+        {'min': 100, 'max': 1000000, 'label': '≥ 100'},
+    ]
+
     mcap_ranges = [
-    {'min': 0, 'max': 1, 'label': '< 1'},
-    {'min': 1, 'max': 10, 'label': '1 - 10'},
-    {'min': 10, 'max': 100, 'label': '10 - 100'},
-    {'min': 100, 'max': 1000, 'label': '100 - 1000'},
-    {'min': 1000, 'max': 10000, 'label': '1000 - 10000'},
-    {'min': 10000, 'max': 100000000, 'label': '≥ 10000'},
-]
+        {'min': 0, 'max': 1, 'label': '< 1'},
+        {'min': 1, 'max': 10, 'label': '1–10'},
+        {'min': 10, 'max': 100, 'label': '10–100'},
+        {'min': 100, 'max': 1000, 'label': '100–1000'},
+        {'min': 1000, 'max': 10000, 'label': '1000–10000'},
+        {'min': 10000, 'max': 100000000, 'label': '≥ 10000'},
+    ]
+
 
     # Function to assign label based on value
     def assign_label(value, ranges):
@@ -528,16 +584,16 @@ def country_cumulative_error(df, save_figure=False):
                         fitbounds="locations", 
                         color_discrete_sequence=['#fde725', '#b5de2b', '#6ece58', '#1f9e89', '#31688e','#482878', '#440154'],
                         # px.colors.sequential.Viridis_r, 
-                        category_orders={
-                          'Error_Range' : [
-                              '< 1',
-                              '1-5',
-                              '5-10',
-                              '10 - 20',
-                              '20 - 50',
-                              '50 - 100',
-                              '≥ 100',
-                              ]}, labels={'Error_Range' : 'Error Range (%)',
+                        category_orders = {
+                            'Error_Range': [
+                                '< 1',
+                                '1–5',
+                                '5–10',
+                                '10–20',
+                                '20–50',
+                                '50–100',
+                                '≥ 100',
+                            ]}, labels={'Error_Range' : 'Error Range (%)',
                                 'Country_Error_abs' : 'Country Error (%)',
                                          'MCAP': 'Mean Cumulative Capacity (MW)'}, 
                        )
@@ -546,14 +602,8 @@ def country_cumulative_error(df, save_figure=False):
     fig.update_geos(showcountries=True, 
                     showcoastlines=True,
                     showland=False, 
-                    # showocean=True,
                     fitbounds=False,
-                    # fitbounds="locations", 
-                    # visible=False,
-                    # subunitcolor='black'
                     framewidth = 1,
-                    # oceancolor= '#F0FFFF',
-                    # landcolor = "#F0DC82"
                    )
     fig.update_layout(
     geo=dict(
@@ -561,12 +611,7 @@ def country_cumulative_error(df, save_figure=False):
         lonaxis=dict(range=[-145, 180])
     ))
     
-    # fig.update_layout(
-    # geo=dict(
-    #     center=dict(lon=0, lat=0),  # Set the center
-    #     projection_scale=10,  # Adjust the zoom level as needed
-    # )
-# )
+
     # Adjust map layout styling
     fig.update_layout(
         showlegend=True,
@@ -592,15 +637,15 @@ def country_cumulative_error(df, save_figure=False):
                         hover_name='Country', hover_data=["Country_Error_abs", "MCAP"], 
                         color_discrete_sequence=['#fde725', '#b5de2b', '#1f9e89', '#31688e',  '#482878', '#440154'],
                         # px.colors.sequential.Viridis_r,
-                        category_orders={
-                          'MCAP_Range' : [
-                              '< 1',
-                              '1 - 10',
-                              '10 - 100',
-                              '100 - 1000',
-                              '1000 - 10000',
-                              '≥ 10000',
-                              ]}, labels={'Error_Range' : 'Error Range (%)',
+                        category_orders = {
+                            'MCAP_Range': [
+                                '< 1',
+                                '1–10',
+                                '10–100',
+                                '100–1000',
+                                '1000–10000',
+                                '≥ 10000',
+                            ]}, labels={'Error_Range' : 'Error Range (%)',
                                 'Country_Error_abs' : 'Country Error (%)',
                                          'MCAP': 'Mean Cumulative Capacity (MW)'} )
     fig2.update_layout(
@@ -631,29 +676,226 @@ def country_cumulative_error(df, save_figure=False):
     fig2.update_geos(showcountries=True, 
                     showland=False, 
                     fitbounds=False,
-                    # fitbounds="locations",
                    )
 
     fig2.show()
 
     if save_figure:
-        fig.write_image("FIG5.eps", format="eps", engine="orca", scale=1)
-        fig2.write_image("FIG10.eps", format="eps", engine="orca", scale=1)
-        
-        # fig.write_image("FIG5.png", format="png", engine="orca", scale=1)
-        # fig2.write_image("FIG10.png", format="png", engine="orca", scale=1)
-#     # Plotting Country_Error as histogram
-#     plt.figure(figsize=(8, 20))
-#     countrymcap['Country_Error'].abs().sort_values().plot(kind='barh', legend=None)
-#     plt.xlabel('Country Error (%)')
-#     plt.ylabel('')
-#     plt.xscale('log')
+        fig.write_image("FIG5.svg", format="svg", engine="orca")
+        fig2.write_image("FIG10.svg", format="svg", engine="orca")
+
+    return countrymcap
+
+# def country_cumulative_error(df, save_figure=False):
+#     """
+#     Calculate the cumulative error per country and plot the country-wise error distribution.
+
+#     Parameters:
+#     - df (pd.DataFrame): DataFrame containing the data.
+#     - save_figure (bool, optional): If True, saves the figure with the specified file name. Default is False.
+
+#     """
+#     df['Cumulative_PV_Capacity_MW'] = df['PV_cum_capacity MW last year'] + df['PV_capacity_additions_MW']
+#     df['Predicted_Cumulative_PV_Capacity_MW'] = df['PV_cum_capacity MW last year'] + df['Predicted_PV_capacity_additions_MW']
+#     df['Cumulative_Residual'] = df['Cumulative_PV_Capacity_MW'] - df['Predicted_Cumulative_PV_Capacity_MW']
+
+#     countrymcap = df.groupby("Country")['Cumulative_PV_Capacity_MW'].mean().to_frame()
+
+#     # calculating the mean absolute error per country in the test set
+#     countrymae = df.groupby("Country")['Cumulative_Residual'].mean().to_frame()
+#     countrymcap = pd.concat([countrymcap, countrymae], axis=1)
+#     countrymcap = countrymcap.rename(columns={'Cumulative_PV_Capacity_MW': 'MCAP', 'Cumulative_Residual': 'MAE'})
+#     countrymcap['Country_Error'] = (countrymcap['MAE'] / countrymcap['MCAP']) * 100
+#     countrymcap = countrymcap.replace([np.inf, -np.inf], np.nan).dropna(axis=0)
+#     print(countrymcap)
+
+#     # Convert index to a column
+#     countrymcap.reset_index(inplace=True)
+
+#     # Rename the newly created column
+#     countrymcap.rename(columns={'index': 'Country'}, inplace=True)
+    
+#     countrymcap['Country_Error_abs'] = countrymcap['Country_Error'].abs()
+#     countrymcap['Country_Error_log'] = np.log10(countrymcap['Country_Error_abs'])  # Apply log10 transformation
+    
+#     # Fetch a list of all countries using pycountry
+#     all_countries = [country.name for country in pycountry.countries]
+
+#     # Find missing countries
+#     missing_countries = list(set(all_countries) - set(countrymcap['Country']))
+
+#     # Create a DataFrame for missing countries
+#     missing_df = pd.DataFrame({'Country': missing_countries})
+
+#     # Concatenate the original DataFrame with the DataFrame containing missing countries
+#     countrymcap = pd.concat([countrymcap, missing_df], ignore_index=True)
+
+#     # Drop rows where 'Country' is 'United Kingdom'
+#     countrymcap = countrymcap[countrymcap['Country'] != 'United Kingdom']
+    
+#     # define error ranges
+#     error_ranges = [
+#     {'min': 0, 'max': 1, 'label': '< 1'},
+#     {'min': 1, 'max': 5, 'label': '1-5'},
+#     {'min': 5, 'max': 10, 'label': '5-10'},
+#     {'min': 10, 'max': 20, 'label': '10 - 20'},
+#     {'min': 20, 'max': 50, 'label': '20 - 50'},
+#     {'min': 50, 'max': 100, 'label': '50 - 100'},
+#     {'min': 100, 'max': 1000000, 'label': '≥ 100'},
+# ]
+    
+#     mcap_ranges = [
+#     {'min': 0, 'max': 1, 'label': '< 1'},
+#     {'min': 1, 'max': 10, 'label': '1 - 10'},
+#     {'min': 10, 'max': 100, 'label': '10 - 100'},
+#     {'min': 100, 'max': 1000, 'label': '100 - 1000'},
+#     {'min': 1000, 'max': 10000, 'label': '1000 - 10000'},
+#     {'min': 10000, 'max': 100000000, 'label': '≥ 10000'},
+# ]
+
+#     # Function to assign label based on value
+#     def assign_label(value, ranges):
+#         for range_ in ranges:
+#             if range_['min'] <= value < range_['max']:
+#                 return range_['label']
+    
+#     # Apply the function to create a new column with labels
+#     countrymcap['Error_Range'] = countrymcap['Country_Error_abs'].apply(assign_label, ranges=error_ranges)
+#     countrymcap['MCAP_Range'] = countrymcap['MCAP'].apply(assign_label, ranges=mcap_ranges)
+
+#     # Plotting map with Plotly
+#     fig = px.choropleth(countrymcap, locations='Country', locationmode='country names', color='Error_Range',
+#                         hover_name='Country', hover_data=["Country_Error_abs", "MCAP"], 
+#                         fitbounds="locations", 
+#                         color_discrete_sequence=['#fde725', '#b5de2b', '#6ece58', '#1f9e89', '#31688e','#482878', '#440154'],
+#                         # px.colors.sequential.Viridis_r, 
+#                         category_orders={
+#                           'Error_Range' : [
+#                               '< 1',
+#                               '1-5',
+#                               '5-10',
+#                               '10 - 20',
+#                               '20 - 50',
+#                               '50 - 100',
+#                               '≥ 100',
+#                               ]}, labels={'Error_Range' : 'Error Range (%)',
+#                                 'Country_Error_abs' : 'Country Error (%)',
+#                                          'MCAP': 'Mean Cumulative Capacity (MW)'}, 
+#                        )
+
+#     # Adjust map geo options
+#     fig.update_geos(showcountries=True, 
+#                     showcoastlines=True,
+#                     showland=False, 
+#                     # showocean=True,
+#                     fitbounds=False,
+#                     # fitbounds="locations", 
+#                     # visible=False,
+#                     # subunitcolor='black'
+#                     framewidth = 1,
+#                     # oceancolor= '#F0FFFF',
+#                     # landcolor = "#F0DC82"
+#                    )
+#     fig.update_layout(
+#     geo=dict(
+#         lataxis=dict(range=[-55, 80]), 
+#         lonaxis=dict(range=[-145, 180])
+#     ))
+    
+#     # fig.update_layout(
+#     # geo=dict(
+#     #     center=dict(lon=0, lat=0),  # Set the center
+#     #     projection_scale=10,  # Adjust the zoom level as needed
+#     # )
+# # )
+#     # Adjust map layout styling
+#     fig.update_layout(
+#         showlegend=True,
+#         legend_title_text='<b>Country Error (%)</b>',
+#         autosize=False,
+#         margin = dict(
+#                     l=0,
+#                     r=0,
+#                     b=0,
+#                     t=0,
+#                     pad=4,
+#                     autoexpand=True
+#                 ),
+#         legend=dict(orientation='v', x=0.02, y=0.05, yanchor="bottom", xanchor="left", bordercolor='black', borderwidth=1,),
+#         height = 450,
+#         width=1000, 
+#     )
+
+#     fig.show()
+    
+#     # Plotting mean cumulative capacity with Plotly
+#     fig2 = px.choropleth(countrymcap, locations='Country', locationmode='country names', color='MCAP_Range',
+#                         hover_name='Country', hover_data=["Country_Error_abs", "MCAP"], 
+#                         color_discrete_sequence=['#fde725', '#b5de2b', '#1f9e89', '#31688e',  '#482878', '#440154'],
+#                         # px.colors.sequential.Viridis_r,
+#                         category_orders={
+#                           'MCAP_Range' : [
+#                               '< 1',
+#                               '1 - 10',
+#                               '10 - 100',
+#                               '100 - 1000',
+#                               '1000 - 10000',
+#                               '≥ 10000',
+#                               ]}, labels={'Error_Range' : 'Error Range (%)',
+#                                 'Country_Error_abs' : 'Country Error (%)',
+#                                          'MCAP': 'Mean Cumulative Capacity (MW)'} )
+#     fig2.update_layout(
+#     geo=dict(
+#         lataxis=dict(range=[-55, 80]), 
+#         lonaxis=dict(range=[-145, 180])
+#     ))
+    
+#     # Adjust map layout styling
+#     fig2.update_layout(
+#         showlegend=True,
+#         legend_title_text='<b>Mean Capacity (MW)</b>',
+#         autosize=False,
+#         margin = dict(
+#                     l=0,
+#                     r=0,
+#                     b=0,
+#                     t=0,
+#                     pad=4,
+#                     autoexpand=True
+#                 ),
+#         legend=dict(orientation='v', x=0.02, y=0.05, yanchor="bottom", xanchor="left", bordercolor='black', borderwidth=1,),
+#         width=1000, 
+#         height = 450,
+#     )
+
+#     # Adjust map geo options
+#     fig2.update_geos(showcountries=True, 
+#                     showland=False, 
+#                     fitbounds=False,
+#                     # fitbounds="locations",
+#                    )
+
+#     fig2.show()
 
 #     if save_figure:
-#         plt.savefig('FIG5.eps', format='eps', dpi=1200, bbox_inches="tight")
+#         # fig.write_image("FIG5.eps", format="eps", engine="orca", scale=1)
+#         # fig2.write_image("FIG10.eps", format="eps", engine="orca", scale=1)
+#         fig.write_image("FIG5.svg", format="svg", engine="orca")
+#         fig2.write_image("FIG10.svg", format="svg", engine="orca")
+#         # fig.write_image("FIG5.png", format="png", engine="orca", scale=1)
+#         # fig2.write_image("FIG10.png", format="png", engine="orca", scale=1)
+# #     # Plotting Country_Error as histogram
+# #     plt.figure(figsize=(8, 20))
+# #     countrymcap['Country_Error'].abs().sort_values().plot(kind='barh', legend=None)
+# #     plt.xlabel('Country Error (%)')
+# #     plt.ylabel('')
+# #     plt.xscale('log')
 
-#     plt.show()
-    return countrymcap
+# #     if save_figure:
+# #         plt.savefig('FIG5.eps', format='eps', dpi=1200, bbox_inches="tight")
+
+# #     plt.show()
+#     return countrymcap
 
 def yearly_error(df, save_figure=False):
     """
@@ -680,24 +922,26 @@ def yearly_error(df, save_figure=False):
     # Plotting MCAP
     plt.figure(figsize=(8, 4))
     sns.scatterplot(data=yearlymcap, x="TIME", y="MCAP")
-    plt.ylabel('Average Cumulative Capacity (MW)')
-    plt.xlabel('Year')
+    plt.ylabel('Average Cumulative Capacity (MW)', fontweight='bold')
+    plt.xlabel('Year', fontweight='bold')
     plt.yscale('log')
 
     if save_figure:
-        plt.savefig('FIG6.eps', format='eps', dpi=1200, bbox_inches='tight')
+        # plt.savefig('FIG6.eps', format='eps', dpi=1200, bbox_inches='tight')
+        plt.savefig('FIG6.svg', format='svg', bbox_inches="tight")
 
     plt.show()
 
     # Plotting Yearly_Error
     plt.figure(figsize=(8, 4))
     sns.scatterplot(data=yearlymcap, x="TIME", y="Yearly_Error")
-    plt.ylabel('Yearly Error (%)')
-    plt.xlabel('Year')
+    plt.ylabel('Yearly Error (%)', fontweight='bold')
+    plt.xlabel('Year', fontweight='bold')
     plt.yscale('log')
 
     if save_figure:
-        plt.savefig('FIG7.eps', format='eps', dpi=1200, bbox_inches='tight')
+        # plt.savefig('FIG7.eps', format='eps', dpi=1200, bbox_inches='tight')
+        plt.savefig('FIG7.svg', format='svg', bbox_inches="tight")
 
     plt.show()
 
@@ -705,7 +949,7 @@ def yearly_error(df, save_figure=False):
 
 def global_error(df, df_name):
     r2 = r2_score(df['PV_capacity_additions_MW'], df['Predicted_PV_capacity_additions_MW'])
-    print(f"Test R2 score for the {df_name} model is: {r2:.2f}")
+    print(f"The R2 score for the {df_name} model is: {r2:.2f}")
 
     mae = mean_absolute_error(df['PV_capacity_additions_MW'], df['Predicted_PV_capacity_additions_MW'])
     print(f"The Mean Absolute Error for the {df_name} model is: {mae:.0f} MW")
@@ -726,6 +970,91 @@ def global_error(df, df_name):
     
     
 # This function shares x and y axis names for subplots
+# def plot_timeseries_by_country(df, selected_countries=None, columns=2, legend=True, save_figure=False):
+#     """
+#     Create time series plots of PV capacity additions and predicted capacity additions by country.
+
+#     Parameters:
+#     - df (pd.DataFrame): The input DataFrame containing the dataset.
+#     - selected_countries (list, optional): A list of country names to plot. If None, all unique countries in the dataset
+#       will be plotted.
+#     - columns (int, optional): Number of columns in the subplot grid.
+#     - legend (bool, optional): If True, display the legend. Default is True.
+#     - save_figure (bool, optional): If True, saves the figure with the specified file name. Default is False.
+
+#     Returns:
+#     None
+
+#     Example Usage:
+#     >>> plot_timeseries_by_country(df)  # Plot for all unique countries in the dataset
+#     >>> plot_timeseries_by_country(df, selected_countries=['Country A', 'Country B'])  # Plot for specific countries.
+#     """
+#     # Convert TIME column to datetime
+#     df['TIME'] = pd.to_datetime(df['TIME'])
+    
+#     if selected_countries is None:
+#         # If selected_countries is not provided, plot all unique countries
+#         selected_countries = df['Country'].unique()
+
+#     # Calculate the number of rows needed based on the number of selected countries
+#     rows = math.ceil(len(selected_countries) / columns)
+
+#     # Create a subplot grid
+#     fig, axes = plt.subplots(rows, columns, figsize=(15, 4 * rows), sharex=False, sharey=False)
+
+#     # Flatten the axes array for easy iteration
+#     axes = axes.flatten()
+
+#     for i, country in enumerate(selected_countries):
+#         country_data = df[df['Country'] == country]
+
+#         # Calculate row and column indices
+#         row_index = i // columns
+#         col_index = i % columns
+
+#         # Select the current axis
+#         ax = axes[i]
+
+#         # Plot PV capacity additions
+#         sns.lineplot(x='TIME', y='PV_capacity_additions_MW', data=country_data, label='Actual', ax=ax)
+#         sns.scatterplot(x='TIME', y='PV_capacity_additions_MW', data=country_data, ax=ax)
+#         # Plot Predicted PV capacity additions
+#         sns.lineplot(x='TIME', y='Predicted_PV_capacity_additions_MW', data=country_data, label='Predicted', ax=ax)
+#         sns.scatterplot(x='TIME', y='Predicted_PV_capacity_additions_MW', data=country_data, ax=ax)
+        
+#         # Set labels and title
+#         ax.set_xlabel('Year', fontweight='bold')
+#         ax.set_ylabel('Capacity Additions (MW)', fontweight='bold')
+#         ax.set_title(f'{country}', fontweight='bold')
+
+#         if legend:
+#             # If legend is True, show legend
+#             ax.legend(loc=2)
+#         else:
+#             # If legend is False, remove legend
+#             ax.legend().remove()
+        
+        
+#         # Remove y-axis title for plots in the second column
+#         if col_index == 1:
+#             ax.set_ylabel('')
+        
+#         # Remove x-axis title for plots not in the last row of all columns
+#         if row_index != rows - 1:
+#             ax.set_xlabel('')
+
+#     # Adjust layout for better spacing
+#     plt.tight_layout()
+    
+#     if save_figure:
+#         # plt.savefig('FIG9.eps', format='eps', dpi=1200, bbox_inches="tight")
+#         plt.savefig('FIG9.svg', format='svg', bbox_inches="tight")
+#     # Show the plot
+#     plt.show()
+    
+
+#     return 
+
 def plot_timeseries_by_country(df, selected_countries=None, columns=2, legend=True, save_figure=False):
     """
     Create time series plots of PV capacity additions and predicted capacity additions by country.
@@ -779,9 +1108,9 @@ def plot_timeseries_by_country(df, selected_countries=None, columns=2, legend=Tr
         sns.scatterplot(x='TIME', y='Predicted_PV_capacity_additions_MW', data=country_data, ax=ax)
         
         # Set labels and title
-        ax.set_xlabel('Year')
-        ax.set_ylabel('Capacity Additions (MW)')
-        ax.set_title(f'{country}')
+        ax.set_xlabel('Year', fontweight='bold')
+        ax.set_ylabel('Capacity Additions (MW)', fontweight='bold')
+        ax.set_title(f'{country}', fontweight='bold')
 
         if legend:
             # If legend is True, show legend
@@ -790,6 +1119,15 @@ def plot_timeseries_by_country(df, selected_countries=None, columns=2, legend=Tr
             # If legend is False, remove legend
             ax.legend().remove()
         
+        # Formatting y-axis ticks using ScalarFormatter
+        def format_func(value, tick_number):
+            if value >= 10000:  # Add commas for numbers with five or more digits
+                return '{:,.0f}'.format(value)
+            else:
+                return '{:.0f}'.format(value)
+        
+        formatter = plt.FuncFormatter(format_func)
+        ax.yaxis.set_major_formatter(formatter)
         
         # Remove y-axis title for plots in the second column
         if col_index == 1:
@@ -803,12 +1141,12 @@ def plot_timeseries_by_country(df, selected_countries=None, columns=2, legend=Tr
     plt.tight_layout()
     
     if save_figure:
-        plt.savefig('FIG9.eps', format='eps', dpi=1200, bbox_inches="tight")
+        plt.savefig('FIG9.svg', format='svg', bbox_inches="tight")
+        
     # Show the plot
     plt.show()
-    
 
-    return 
+    return
 
 # This function plots each subplot seperately 
 def plot_timeseries_by_country_sep_axis(df, selected_countries=None, columns=2):
@@ -949,19 +1287,44 @@ def calculate_and_plot_capacity_difference(df, start_year, end_year, save_figure
     
     plt.figure(figsize=(8, 20))
     sum_by_country['Capacity_Difference'].sort_values().plot(kind='barh', legend=None)
-    plt.xlabel('SPVDI (MW)')
+    plt.xlabel('SPVDI (MW)', fontweight='bold')
     plt.ylabel('')
     plt.xscale('symlog')
+    plt.yticks(fontweight='bold')
 
-    # Formatting x-axis ticks using ScalarFormatter
-    formatter = ScalarFormatter()
-    formatter.set_scientific(False)  # Disable scientific notation
-    plt.gca().xaxis.set_major_formatter(formatter)
-    
+    # Define a custom tick formatter to use commas for numbers with five or more digits
+    def format_func(value, tick_number):
+        if abs(value) >= 10000:  # Add commas for numbers with five or more digits
+            return '{:,.0f}'.format(value)
+        else:
+            return '{:.0f}'.format(value)
+
+    # Formatting x-axis ticks using the custom formatter
+    plt.gca().xaxis.set_major_formatter(ScalarFormatter(useOffset=False, useMathText=True))
+    plt.gca().xaxis.set_major_formatter(plt.FuncFormatter(format_func))
+
     if save_figure:
-        plt.savefig('FIG8.eps', format='eps', dpi=1200, bbox_inches="tight")
-        
+        plt.savefig('FIG8.svg', format='svg', bbox_inches="tight")
+
     plt.show()
+
+#     plt.figure(figsize=(8, 20))
+#     sum_by_country['Capacity_Difference'].sort_values().plot(kind='barh', legend=None)
+#     plt.xlabel('SPVDI (MW)', fontweight='bold')
+#     plt.ylabel('')
+#     plt.xscale('symlog')
+#     plt.yticks(fontweight='bold')
+    
+#     # Formatting x-axis ticks using ScalarFormatter
+#     formatter = ScalarFormatter()
+#     formatter.set_scientific(False)  # Disable scientific notation
+#     plt.gca().xaxis.set_major_formatter(formatter)
+    
+#     if save_figure:
+#         # plt.savefig('FIG8.eps', format='eps', dpi=1200, bbox_inches="tight")
+#         plt.savefig('FIG8.svg', format='svg', bbox_inches="tight")
+        
+#     plt.show()
 
     return sum_by_country
 
@@ -1018,3 +1381,74 @@ def calculate_capacity_difference(df, start_year, end_year, country):
 
     return 
 
+
+def mse_outlier_report(df, y_col, pred_col, k=3, id_cols=None, label="model"):
+    """
+    Summarize how much the largest squared errors drive MSE/RMSE.
+
+    Parameters
+    ----------
+    df : DataFrame with y and predictions
+    y_col, pred_col : column names for actual and predicted
+    k : number of largest-squared-error rows to inspect (e.g., 3)
+    id_cols : list of identifier columns to include in the outlier table (optional)
+    label : name shown in the summary
+
+    Returns
+    -------
+    summary : pd.Series with counts and metrics (all vs excluding top-k)
+    topk    : pd.DataFrame with the top-k rows by squared error
+    """
+    d = df[[y_col, pred_col] + (id_cols or [])].copy().dropna()
+    d["_resid"] = d[y_col] - d[pred_col]
+    d["_abs"]   = d["_resid"].abs()
+    d["_sq"]    = d["_resid"] ** 2
+
+    n = len(d)
+    if n == 0:
+        raise ValueError("No rows after dropping NaNs.")
+
+    # Overall metrics
+    total_sq = d["_sq"].sum()
+    rmse_all = np.sqrt(total_sq / n)
+    mae_all  = d["_abs"].mean()
+
+    # Top-k by squared error
+    k = max(1, min(k, n))
+    topk = d.nlargest(k, "_sq").copy()
+    topk["mse_share"] = topk["_sq"] / total_sq
+    topk = topk.reset_index().rename(columns={"index": "row_index"})
+
+    # Metrics excluding the top-k
+    mask_top = d.index.isin(topk["row_index"])
+    n_wo = max(1, n - k)
+    rmse_wo = np.sqrt(d.loc[~mask_top, "_sq"].sum() / n_wo)
+    mae_wo  = d.loc[~mask_top, "_abs"].mean()
+
+    # Shares
+    share_topk = topk["_sq"].sum() / total_sq
+
+    summary = pd.Series({
+        "label": label,
+        "n": n,
+        "k": k,
+        "k_pct": k / n,
+        "MAE_all": mae_all,
+        "RMSE_all": rmse_all,
+        "MAE_wo_topk": mae_wo,
+        "RMSE_wo_topk": rmse_wo,
+        "RMSE_drop_pct": (1 - (rmse_wo / rmse_all)) if rmse_all > 0 else np.nan,
+        "topk_MSE_share": share_topk
+    }, name=label)
+
+    # Neat columns for the top-k table
+    show_cols = (["row_index"] + (id_cols or []) +
+                 [y_col, pred_col, "_resid", "_abs", "_sq", "mse_share"])
+    topk = topk[show_cols].rename(columns={
+        "_resid": "residual",
+        "_abs": "abs_residual",
+        "_sq": "squared_error",
+        "mse_share": "mse_share_frac"
+    })
+
+    return summary, topk
